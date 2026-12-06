@@ -1,0 +1,24 @@
+# NVIDIA API Catalog
+DOMAIN-SUFFIX,build.nvidia.com
+DOMAIN,integrate.api.nvidia.com
+
+# NVIDIA Account and Authentication
+DOMAIN,login.nvidia.com
+DOMAIN-SUFFIX,nvgs.nvidia.com
+DOMAIN,authn.nvidia.com
+
+# NVIDIA NGC
+DOMAIN,ngc.nvidia.com
+DOMAIN,api.ngc.nvidia.com
+DOMAIN,org.ngc.nvidia.com
+DOMAIN,catalog.ngc.nvidia.com
+
+# NVIDIA Container Registry
+DOMAIN,nvcr.io
+DOMAIN,layers.nvcr.io
+DOMAIN,helm.ngc.nvidia.com
+
+# NVIDIA Model and Catalog Files
+DOMAIN,files.ngc.nvidia.com
+DOMAIN,xfiles.ngc.nvidia.com
+DOMAIN,xlfiles.ngc.nvidia.com

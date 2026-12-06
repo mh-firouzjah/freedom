@@ -1,0 +1,168 @@
+# Mihomo configuration - selective DNS via DNSPro
+# Replace the MASQUE credentials and tunnel addresses with your own values.
+
+# Rule Sets
+rule-providers:
+  gemini:
+    type: file
+    behavior: classical
+    format: text
+    path: /var/lib/clash-meta/ruleset/gemini.list
+
+  nvidia:
+    type: file
+    behavior: classical
+    format: text
+    path: /var/lib/clash-meta/ruleset/nvidia.list
+
+# DNS - AdGuard DNS as the default resolver; DNSPro for selected rule sets
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  respect-rules: true
+  default-nameserver:
+    - 94.140.15.15
+  nameserver:
+    - https://94.140.15.15/dns-query#DIRECT
+  proxy-server-nameserver:
+    - 94.140.15.15
+
+  listen: 127.0.0.1:1053
+  fake-ip-filter-mode: rule
+  fake-ip-filter:
+    - RULE-SET,gemini,real-ip
+    - RULE-SET,nvidia,real-ip
+    - MATCH,fake-ip
+  nameserver-policy:
+    'rule-set:gemini':
+      - '80.244.11.244#DIRECT'
+    'rule-set:nvidia':
+      - '80.244.11.244#DIRECT'
+
+# Local proxy ports
+mixed-port: 10808
+allow-lan: false
+bind-address: 127.0.0.1
+mode: rule
+log-level: warning
+ipv6: true
+tcp-concurrent: true
+find-process-mode: strict
+unified-delay: false
+
+# GeoData
+geo-auto-update: true
+geo-update-interval: 24
+geox-url:
+  geoip: "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/geoip.dat"
+  geosite: "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/geosite.dat"
+  mmdb: "https://raw.githubusercontent.com/Chocolate4U/Iran-clash-rules/release/geoip.metadb"
+  asn: "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/geolite2/GeoLite2-ASN.mmdb"
+
+# API - keep bound to localhost
+external-controller: 127.0.0.1:9090
+
+# Dashboard
+external-ui: ui
+external-ui-url: "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip"
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+# Sniffer
+sniffer:
+  enable: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+    TLS:
+      ports: [443, 8443]
+
+# TUN is disabled. Traffic must use the local mixed proxy port.
+tun:
+  enable: false
+  stack: mips
+  auto-route: true
+  auto-redirect: true
+  auto-detect-interface: true
+  dns-mode: hijack
+  dns-hijack:
+    - any:53
+    - tcp://any:53
+  strict-route: true
+  mtu: 1500
+
+# WARP MASQUE over HTTP/2
+proxies:
+  - &warp-base
+    name: WARP-H2-1
+    type: masque
+    server: 162.159.198.2
+    port: 443
+    private-key: "REPLACE_WITH_YOUR_PRIVATE_KEY"
+    public-key: "REPLACE_WITH_SERVER_PUBLIC_KEY"
+    ip: "REPLACE_WITH_YOUR_TUNNEL_IPV4/32"
+    ipv6: "REPLACE_WITH_YOUR_TUNNEL_IPV6/128"
+    mtu: 1280
+    udp: true
+    sni: speed.cloudflare.com
+    network: h2
+
+  - <<: *warp-base
+    name: WARP-H2-2
+    port: 500
+
+# Proxy groups
+proxy-groups:
+  - name: WARP-Auto
+    type: url-test
+    proxies:
+      - WARP-H2-1
+      - WARP-H2-2
+    url: https://www.gstatic.com/generate_204
+    interval: 1800
+    timeout: 5000
+    tolerance: 50
+    lazy: true
+    expected-status: 204
+
+  - name: WARP-H2
+    type: select
+    proxies:
+      - WARP-H2-1
+      - WARP-H2-2
+
+  - name: PROXY
+    type: select
+    proxies:
+      - WARP-Auto
+      - WARP-H2
+      - DIRECT
+
+# Routing rules
+rules:
+  - IP-CIDR,10.10.34.0/24,REJECT,no-resolve
+  - IP-CIDR6,2001:4188:2:600::/112,REJECT,no-resolve
+
+  # Security and ad blocking
+  - GEOSITE,category-ads-all,REJECT
+  - GEOSITE,malware,REJECT
+  - GEOSITE,phishing,REJECT
+  - GEOSITE,cryptominers,REJECT
+  - GEOIP,malware,REJECT
+  - GEOIP,phishing,REJECT
+
+  # Private networks
+  - GEOSITE,private,DIRECT
+  - GEOIP,private,DIRECT,no-resolve
+
+  # Iranian domains and IP addresses
+  - GEOSITE,ir,DIRECT
+  - GEOIP,ir,DIRECT
+
+  # Everything else
+  - MATCH,PROXY
